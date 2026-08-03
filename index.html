@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rankinerd - A Comunidade dos Top 10</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --bg: #0f172a; --card-bg: #1e293b; --accent: #38bdf8;
+            --text: #f8fafc; --success: #22c55e; --missed: #ef4444;
+            --disabled: #475569; --community: #a855f7;
+        }
+
+        body { font-family: 'Poppins', sans-serif; background-color: var(--bg); color: var(--text); margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        
+        /* CABEÇALHO E NAVEGAÇÃO */
+        header { width: 100%; padding: 20px; text-align: center; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; background: var(--card-bg); }
+        .logo { font-size: 2rem; font-weight: 800; color: var(--accent); text-shadow: 0 0 10px rgba(56, 189, 248, 0.3); margin: 0; }
+        .user-panel { display: flex; gap: 10px; align-items: center; font-size: 0.9rem; }
+        .btn-auth { background: var(--accent); color: var(--bg); border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .btn-auth:hover { background: #0ea5e9; }
+        
+        .main-nav { margin: 20px 0; display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; }
+        .tab-btn { background: var(--card-bg); border: 2px solid #334155; color: white; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .tab-btn.active { border-color: var(--accent); color: var(--accent); }
+        .tab-btn.community { border-color: var(--community); color: var(--community); }
+
+        /* SECÇÕES GERAIS */
+        .section { display: none; width: 100%; max-width: 1000px; padding: 20px; box-sizing: border-box; }
+        .section.active { display: block; }
+        
+        /* MENU OFFLINE (Grelha) */
+        .category-title { font-size: 1.4rem; border-bottom: 2px solid var(--accent); padding-bottom: 5px; margin: 25px 0 15px; }
+        .grid-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+        .btn-topic { background: var(--card-bg); border: 1px solid #334155; color: white; padding: 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; text-align: left; font-weight: 500; }
+        .btn-topic:hover { background: var(--accent); color: var(--bg); transform: translateY(-2px); font-weight: 600; }
+
+        /* ÁREA DE JOGO */
+        #game-area { max-width: 650px; text-align: center; margin: 0 auto; }
+        .nav-game { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .btn-back, .btn-giveup { padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; background: none; }
+        .btn-back { border: 1px solid var(--accent); color: var(--accent); }
+        .btn-back:hover { background: var(--accent); color: var(--bg); }
+        .btn-giveup { border: 1px solid var(--missed); color: var(--missed); background: #ef444422; }
+        .btn-giveup:disabled { border-color: var(--disabled); color: var(--disabled); background: transparent; cursor: not-allowed; }
+        
+        input[type="text"], input[type="password"], input[type="email"], select { width: 100%; padding: 12px; border-radius: 8px; border: 2px solid #334155; background: var(--bg); color: white; outline: none; margin-bottom: 10px; box-sizing: border-box; }
+        input:focus { border-color: var(--accent); }
+
+        .stats { margin: 15px 0; font-weight: bold; font-size: 1.3rem; }
+        ul { list-style: none; padding: 0; }
+        li.answer-item { background: var(--card-bg); margin: 8px 0; padding: 12px; border-radius: 8px; border: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+        .correct { background: #15803d !important; border-color: var(--success) !important; color: white; }
+        .missed { background: #7f1d1d !important; border-color: var(--missed) !important; color: #fca5a5; }
+        .val-badge { background: rgba(255,255,255,0.15); padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; display: none; }
+        .correct .val-badge, .missed .val-badge { display: inline-block; }
+
+        /* COMUNIDADE E FORMS */
+        .community-card { background: var(--card-bg); border: 1px solid var(--community); padding: 15px; border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .community-card h3 { margin: 0 0 5px 0; color: var(--community); }
+        .community-card p { margin: 0; font-size: 0.85rem; opacity: 0.8; }
+        .btn-play-com { background: var(--community); color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-like { background: transparent; border: 1px solid var(--community); color: var(--community); padding: 5px 10px; border-radius: 6px; cursor: pointer; margin-right: 5px; }
+        
+        .form-group { margin-bottom: 15px; text-align: left; }
+        .form-row { display: flex; gap: 10px; margin-bottom: 5px; }
+        .form-row input { flex: 1; }
+        .btn-submit { background: var(--success); color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; cursor: pointer; font-size: 1.1rem; font-weight: bold; margin-top: 10px; }
+        
+        /* MODAL LOGIN */
+        #auth-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: var(--card-bg); padding: 30px; border-radius: 12px; width: 90%; max-width: 400px; text-align: center; }
+        .close-modal { float: right; cursor: pointer; color: var(--missed); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1 class="logo">Rankinerd</h1>
+        <div class="user-panel" id="user-panel">
+            <span id="user-name-display">Visitante</span>
+            <button class="btn-auth" id="btn-login-open" onclick="openAuthModal()">Entrar / Registar</button>
+            <button class="btn-auth" id="btn-logout" onclick="logout()" style="display:none; background: var(--missed);">Sair</button>
+        </div>
+    </header>
+
+    <div class="main-nav" id="main-nav">
+        <button class="tab-btn active" onclick="switchTab('offline-section', this)">🎮 Clássico (Offline)</button>
+        <button class="tab-btn community" onclick="switchTab('community-section', this)">🌍 Comunidade</button>
+        <button class="tab-btn" onclick="switchTab('create-section', this)" id="btn-tab-create" style="display:none;">✍️ Criar Top</button>
+    </div>
+
+    <div id="offline-section" class="section active">
+        <div class="category-section">
+            <div class="category-title">🌍 Geografia, Futebol & Gaming</div>
+            <div class="grid-buttons" id="geral-grid"></div>
+        </div>
+        <div class="category-section">
+            <div class="category-title">🏴 One Piece</div>
+            <div class="grid-buttons" id="op-grid"></div>
+        </div>
+        <div class="category-section">
+            <div class="category-title">⚔️ Attack on Titan & Demon Slayer</div>
+            <div class="grid-buttons" id="aot-ds-grid"></div>
+        </div>
+    </div>
+
+    <div id="community-section" class="section">
+        <h2 style="color: var(--community);">Tops criados pela Comunidade</h2>
+        <p style="opacity: 0.8; margin-bottom: 20px;">Joga os rankings criados pelos teus amigos ou cria o teu!</p>
+        <div id="community-list">
+            <p>A carregar tops da comunidade...</p>
+        </div>
+    </div>
+
+    <div id="create-section" class="section">
+        <h2 style="color: var(--success);">Criar o teu Top 10</h2>
+        <div class="form-group">
+            <input type="text" id="new-title" placeholder="Título (ex: Personagens com mais QI)" required>
+            <select id="new-category">
+                <option value="Anime">Anime & Manga</option>
+                <option value="Futebol">Futebol</option>
+                <option value="Gaming">Gaming</option>
+                <option value="Outros">Outros</option>
+            </select>
+        </div>
+        
+        <h3>Preenche as Respostas (1 a 10)</h3>
+        <div id="form-items-container">
+            </div>
+        <button class="btn-submit" onclick="publicarTop()">Publicar na Comunidade 🚀</button>
+    </div>
+
+    <div id="game-area" class="section">
+        <div class="nav-game">
+            <button class="btn-back" onclick="backToMenu()">← Voltar</button>
+            <button class="btn-giveup" id="btn-giveup" onclick="giveUp()" disabled>Desistir (1:30)</button>
+        </div>
+        
+        <h2 id="current-title" style="color: var(--accent);">Título do Jogo</h2>
+        <div class="stats"><span id="count">0</span> / 10</div>
+
+        <input type="text" id="inputGuess" placeholder="Escreve a tua resposta aqui..." autocomplete="off">
+        <p id="feedback" style="font-weight: bold; height: 20px;"></p>
+
+        <ul id="answer-list"></ul>
+    </div>
+
+    <div id="auth-modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeAuthModal()">✖ Fechar</span>
+            <h2 id="auth-title">Entrar</h2>
+            
+            <input type="text" id="auth-username" placeholder="Nome de Utilizador (só para registo)" style="display:none;">
+            <input type="email" id="auth-email" placeholder="Email" required>
+            <input type="password" id="auth-password" placeholder="Password" required>
+            
+            <button class="btn-submit" id="btn-auth-action" onclick="processAuth()">Login</button>
+            <p style="margin-top: 15px; font-size: 0.9rem;">
+                <a href="#" onclick="toggleAuthMode()" style="color: var(--accent);">Ainda não tens conta? Regista-te!</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. CONFIGURAÇÃO FIREBASE (Com as tuas chaves!)
+        // ==========================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyC5C-I2m76JuOEdwFAifFeg-OE_HAcxvT4",
+            authDomain: "rankinerd.firebaseapp.com",
+            projectId: "rankinerd",
+            storageBucket: "rankinerd.firebasestorage.app",
+            messagingSenderId: "636027614293",
+            appId: "1:636027614293:web:e32cb8037074ed37b950dc",
+            measurementId: "G-HGF9QL0EDX"
+        };
+
+        let app, auth, db;
+        try {
+            app = firebase.initializeApp(firebaseConfig);
+            auth = firebase.auth();
+            db = firebase.firestore();
+            console.log("Firebase conectado com sucesso!");
+        } catch (e) {
+            console.warn("Firebase falhou ao iniciar: ", e);
+        }
+
+        // ==========================================
+        // 2. BASE DE DADOS OFFLINE (Clássico)
+        // ==========================================
+        const offlineDatabase = {
+            "paises-pop": { title: "Países mais Populosos", answers: [
+                { name: "ÍNDIA", val: "1.43 Milhões", aliases: ["INDIA"] },
+                { name: "CHINA", val: "1.41 Milhões" },
+                { name: "ESTADOS UNIDOS", val: "340 Mi", aliases: ["EUA", "USA"] },
+                { name: "INDONÉSIA", val: "277 Mi", aliases: ["INDONESIA"] },
+                { name: "PAQUISTÃO", val: "240 Mi", aliases: ["PAQUISTAO"] },
+                { name: "NIGÉRIA", val: "224 Mi", aliases: ["NIGERIA"] },
+                { name: "BRASIL", val: "203 Mi" },
+                { name: "BANGLADESH", val: "173 Mi" },
+                { name: "RÚSSIA", val: "144 Mi", aliases: ["RUSSIA"] },
+                { name: "MÉXICO", val: "128 Mi", aliases: ["MEXICO"] }
+            ]},
+            "champions": { title: "Clubes com mais Champions League", answers: [
+                { name: "REAL MADRID", val: "15 Títulos" },
+                { name: "AC MILAN", val: "7 Títulos", aliases: ["MILAN"] },
+                { name: "BAYERN MUNIQUE", val: "6 Títulos", aliases: ["BAYERN", "BAYERN MUNICH"] },
+                { name: "LIVERPOOL", val: "6 Títulos" },
+                { name: "BARCELONA", val: "5 Títulos", aliases: ["BARCA"] },
+                { name: "AJAX", val: "4 Títulos" },
+                { name: "INTER DE MILÃO", val: "3 Títulos", aliases: ["INTER", "INTER MILAN"] },
+                { name: "MANCHESTER UNITED", val: "3 Títulos", aliases: ["MAN UNITED"] },
+                { name: "BENFICA", val: "2 Títulos" },
+                { name: "CHELSEA", val: "2 Títulos" }
+            ]},
+            "op-recompensas": { title: "Maiores Recompensas (Bounties OP)", answers: [
+                { name: "GOL D. ROGER", val: "5.56 Bilhões", aliases: ["ROGER"] },
+                { name: "BARBA BRANCA", val: "5.04 Bilhões", aliases: ["EDWARD NEWGATE", "WHITEBEARD"] },
+                { name: "KAIDO", val: "4.61 Bilhões" },
+                { name: "BIG MOM", val: "4.38 Bilhões", aliases: ["CHARLOTTE LINLIN"] },
+                { name: "SHANKS", val: "4.04 Bilhões", aliases: ["RED HAIRED SHANKS"] },
+                { name: "MARSHALL D. TEACH", val: "3.99 Bilhões", aliases: ["BLACKBEARD", "BARBA NEGRA", "TEACH"] },
+                { name: "MIHAWK", val: "3.59 Bilhões", aliases: ["DRACULE MIHAWK"] },
+                { name: "BUGGY", val: "3.18 Bilhões", aliases: ["BUGGY THE CLOWN"] },
+                { name: "MONKEY D. LUFFY", val: "3.00 Bilhões", aliases: ["LUFFY"] },
+                { name: "TRAFALGAR LAW", val: "3.00 Bilhões", aliases: ["LAW"] }
+            ]},
+            "op-frutas": { title: "Frutas do Diabo mais Poderosas (Canon)", answers: [
+                { name: "GURA GURA NO MI", val: "Tremor", aliases: ["GURA GURA"] },
+                { name: "YAMI YAMI NO MI", val: "Escuridão", aliases: ["YAMI YAMI"] },
+                { name: "HITO HITO NO MI: NIKA", val: "Deus do Sol", aliases: ["GOMU GOMU", "GOMU GOMU NO MI", "NIKA"] },
+                { name: "MAGU MAGU NO MI", val: "Magma", aliases: ["MAGU MAGU"] },
+                { name: "PIKA PIKA NO MI", val: "Luz", aliases: ["PIKA PIKA"] },
+                { name: "OPE OPE NO MI", val: "Operação", aliases: ["OPE OPE"] },
+                { name: "GORO GORO NO MI", val: "Eletricidade", aliases: ["GORO GORO"] },
+                { name: "UO UO NO MI: SEIRYU", val: "Dragão Azul", aliases: ["UO UO", "UO UO NO MI"] },
+                { name: "TORI TORI NO MI: PHOENIX", val: "Fénix", aliases: ["TORI TORI", "TORI TORI NO MI"] },
+                { name: "MERA MERA NO MI", val: "Fogo", aliases: ["MERA MERA"] }
+            ]},
+            "titans-aot": { title: "Os 9 Titãs Originais (Shifters)", answers: [
+                { name: "TITÃ FUNDADOR", val: "Coordenada", aliases: ["FUNDADOR"] },
+                { name: "TITÃ COLOSSAL", val: "60 Metros", aliases: ["COLOSSAL"] },
+                { name: "TITÃ BLINDADO", val: "Armadura", aliases: ["BLINDADO"] },
+                { name: "TITÃ DE ATAQUE", val: "Ataque", aliases: ["TITÂ DE ATAQUE"] },
+                { name: "TITÃ FÊMEA", val: "Versatilidade", aliases: ["TITÂ FEMEA", "FEMEA"] },
+                { name: "TITÃ BESTIAL", val: "Projéteis", aliases: ["BESTIAL"] },
+                { name: "TITÃ MANDÍBULA", val: "Agilidade", aliases: ["MANDIBULA"] },
+                { name: "TITÃ MARTELO DE GUERRA", val: "Endurecimento", aliases: ["MARTELO DE GUERRA", "MARTELO"] },
+                { name: "TITÃ DE CARGA", val: "Resistência", aliases: ["CARGA"] },
+                { name: "TITÃ PURO", val: "Extra (Não Shifter)", aliases: ["PURO"] } 
+            ]},
+            "hashiras-fortes": { title: "Hashiras (Demon Slayer)", answers: [
+                { name: "GYOMEI HIMEJIMA", val: "Pilar da Rocha", aliases: ["GYOMEI"] },
+                { name: "SANEMI SHINAZUGAWA", val: "Pilar do Vento", aliases: ["SANEMI"] },
+                { name: "IGURO OBANAI", val: "Pilar da Serpente", aliases: ["IGURO", "OBANAI"] },
+                { name: "GIYU TOMIOKA", val: "Pilar Água", aliases: ["GIYU", "TOMIOKA"] },
+                { name: "MUICHIRO TOKITO", val: "Pilar Névoa", aliases: ["MUICHIRO"] },
+                { name: "KYOJURO RENGOKU", val: "Pilar Chamas", aliases: ["RENGOKU"] },
+                { name: "MITSURI KANROJI", val: "Pilar Amor", aliases: ["MITSURI"] },
+                { name: "TENGEN UZUI", val: "Pilar Som", aliases: ["TENGEN"] },
+                { name: "SHINOBU KOCHO", val: "Pilar Inseto", aliases: ["SHINOBU"] },
+                { name: "KANAEO KOCHO", val: "Pilar Flor (Antiga)", aliases: ["KANAEO"] }
+            ]}
+        };
+
+        const offlineTopics = [
+            { grid: "geral-grid", id: "paises-pop", label: "👥 Países Populosos" },
+            { grid: "geral-grid", id: "champions", label: "🏆 Champions League" },
+            { grid: "op-grid", id: "op-recompensas", label: "💰 Maiores Bounties" },
+            { grid: "op-grid", id: "op-frutas", label: "🍎 Frutas mais Fortes" },
+            { grid: "aot-ds-grid", id: "titans-aot", label: "🧱 9 Titãs Originais" },
+            { grid: "aot-ds-grid", id: "hashiras-fortes", label: "⚔️ Hashiras (DS)" }
+        ];
+
+        // ==========================================
+        // 3. VARIÁVEIS GLOBAIS E UTILIDADE
+        // ==========================================
+        let currentUser = null;
+        let isRegisterMode = false;
+        
+        let currentGameData = null;
+        let foundAnswers = [];
+        let timerInterval = null;
+        let secondsPassed = 0;
+        let isGameOver = false;
+
+        function normalizeText(str) {
+            return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+        }
+
+        function initOfflineMenu() {
+            offlineTopics.forEach(item => {
+                const grid = document.getElementById(item.grid);
+                if (grid && offlineDatabase[item.id]) {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-topic';
+                    btn.innerText = item.label;
+                    btn.onclick = () => loadGameUI(offlineDatabase[item.id]);
+                    grid.appendChild(btn);
+                }
+            });
+            gerarCamposFormulario();
+        }
+
+        // ==========================================
+        // 4. AUTENTICAÇÃO
+        // ==========================================
+        if (auth) {
+            auth.onAuthStateChanged(user => {
+                currentUser = user;
+                if (user) {
+                    document.getElementById('user-name-display').innerText = user.displayName || "Jogador";
+                    document.getElementById('btn-login-open').style.display = 'none';
+                    document.getElementById('btn-logout').style.display = 'block';
+                    document.getElementById('btn-tab-create').style.display = 'block';
+                } else {
+                    document.getElementById('user-name-display').innerText = "Visitante";
+                    document.getElementById('btn-login-open').style.display = 'block';
+                    document.getElementById('btn-logout').style.display = 'none';
+                    document.getElementById('btn-tab-create').style.display = 'none';
+                }
+            });
+        }
+
+        function openAuthModal() { document.getElementById('auth-modal').style.display = 'flex'; }
+        function closeAuthModal() { document.getElementById('auth-modal').style.display = 'none'; }
+        
+        function toggleAuthMode() {
+            isRegisterMode = !isRegisterMode;
+            document.getElementById('auth-title').innerText = isRegisterMode ? "Registar Conta" : "Entrar";
+            document.getElementById('btn-auth-action').innerText = isRegisterMode ? "Criar Conta" : "Login";
+            document.getElementById('auth-username').style.display = isRegisterMode ? "block" : "none";
+            document.querySelector('#auth-modal a').innerText = isRegisterMode ? "Já tens conta? Entra aqui!" : "Ainda não tens conta? Regista-te!";
+        }
+
+        function processAuth() {
+            if (!auth) return alert("Firebase não configurado corretamente!");
+            const email = document.getElementById('auth-email').value;
+            const pass = document.getElementById('auth-password').value;
+            const user = document.getElementById('auth-username').value;
+
+            if (isRegisterMode) {
+                auth.createUserWithEmailAndPassword(email, pass).then(cred => {
+                    cred.user.updateProfile({ displayName: user });
+                    closeAuthModal(); alert("Conta criada com sucesso!");
+                }).catch(err => alert("Erro: " + err.message));
+            } else {
+                auth.signInWithEmailAndPassword(email, pass).then(() => {
+                    closeAuthModal();
+                }).catch(err => alert("Erro no Login: " + err.message));
+            }
+        }
+        function logout() { if (auth) auth.signOut(); }
+
+        // ==========================================
+        // 5. NAVEGAÇÃO DE TABS
+        // ==========================================
+        function switchTab(sectionId, btnElement) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            if (btnElement) btnElement.classList.add('active');
+            document.getElementById('main-nav').style.display = 'flex';
+            
+            if(sectionId === 'community-section') carregarTopsComunidade();
+        }
+
+        function backToMenu() {
+            clearInterval(timerInterval);
+            switchTab('offline-section', document.querySelectorAll('.tab-btn')[0]);
+        }
+
+        // ==========================================
+        // 6. LÓGICA DA COMUNIDADE (FIRESTORE)
+        // ==========================================
+        function carregarTopsComunidade() {
+            if (!db) {
+                document.getElementById('community-list').innerHTML = "<p>A Base de Dados não está a funcionar.</p>";
+                return;
+            }
+            const list = document.getElementById('community-list');
+            list.innerHTML = "A carregar...";
+
+            db.collection("topsComunitarios").orderBy("criadoEm", "desc").limit(20).get().then(snapshot => {
+                list.innerHTML = "";
+                if (snapshot.empty) { list.innerHTML = "<p>Ainda não há tops na comunidade. Sê o primeiro a criar um!</p>"; return; }
+                
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    const card = document.createElement('div');
+                    card.className = 'community-card';
+                    card.innerHTML = `
+                        <div>
+                            <h3>${data.titulo}</h3>
+                            <p>Categoria: ${data.categoria} | Por: <b>${data.autorNome}</b> | ❤️ ${data.likes || 0}</p>
+                        </div>
+                        <div>
+                            <button class="btn-like" onclick="darLike('${doc.id}')">❤️ Like</button>
+                            <button class="btn-play-com" onclick='jogarTopOnline(${JSON.stringify(data)})'>▶ Jogar</button>
+                        </div>
+                    `;
+                    list.appendChild(card);
+                });
+            }).catch(err => console.error(err));
+        }
+
+        function darLike(topId) {
+            if (!currentUser) return alert("Inicia sessão para dar like!");
+            db.collection("topsComunitarios").doc(topId).update({
+                likes: firebase.firestore.FieldValue.increment(1)
+            }).then(() => carregarTopsComunidade());
+        }
+
+        function gerarCamposFormulario() {
+            const container = document.getElementById('form-items-container');
+            for(let i=1; i<=10; i++) {
+                container.innerHTML += `
+                    <div class="form-row">
+                        <input type="text" id="item-name-${i}" placeholder="${i}º Lugar (Ex: Goku)">
+                        <input type="text" id="item-val-${i}" placeholder="Dado/Métrica (Ex: Super Saiyajin)">
+                    </div>
+                `;
+            }
+        }
+
+        function publicarTop() {
+            if (!currentUser) return alert("Tens de iniciar sessão para publicar!");
+            
+            const titulo = document.getElementById('new-title').value;
+            const categoria = document.getElementById('new-category').value;
+            let respostasArray = [];
+
+            for(let i=1; i<=10; i++) {
+                const name = document.getElementById(`item-name-${i}`).value.trim();
+                const val = document.getElementById(`item-val-${i}`).value.trim();
+                if(name) {
+                    respostasArray.push({ name: name.toUpperCase(), val: val, aliases: [] });
+                }
+            }
+
+            if(respostasArray.length < 3) return alert("Adiciona pelo menos 3 respostas ao teu Top para publicar!");
+            if(!titulo) return alert("Tens de dar um título ao teu Top!");
+
+            db.collection("topsComunitarios").add({
+                titulo: titulo,
+                categoria: categoria,
+                respostas: respostasArray,
+                autorId: currentUser.uid,
+                autorNome: currentUser.displayName || "Jogador",
+                likes: 0,
+                criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+            }).then(() => {
+                alert("Top publicado com sucesso!");
+                // Limpa o formulário
+                document.getElementById('new-title').value = "";
+                for(let i=1; i<=10; i++) {
+                    document.getElementById(`item-name-${i}`).value = "";
+                    document.getElementById(`item-val-${i}`).value = "";
+                }
+                switchTab('community-section', document.querySelectorAll('.tab-btn')[1]);
+            });
+        }
+
+        // ==========================================
+        // 7. MOTOR DO JOGO
+        // ==========================================
+        function jogarTopOnline(data) {
+            loadGameUI({ title: data.titulo, answers: data.respostas });
+        }
+
+        function loadGameUI(topData) {
+            currentGameData = topData;
+            foundAnswers = [];
+            isGameOver = false;
+            secondsPassed = 0;
+            
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById('main-nav').style.display = 'none';
+            document.getElementById('game-area').classList.add('active');
+            
+            document.getElementById('current-title').innerText = topData.title;
+            document.getElementById('inputGuess').value = "";
+            document.getElementById('inputGuess').disabled = false;
+            document.getElementById('feedback').innerText = "";
+            
+            renderList();
+            updateStats();
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            const btnGiveup = document.getElementById('btn-giveup');
+            btnGiveup.disabled = true;
+
+            timerInterval = setInterval(() => {
+                secondsPassed++;
+                let remaining = 90 - secondsPassed;
+                if (remaining > 0) {
+                    let min = Math.floor(remaining / 60);
+                    let sec = remaining % 60;
+                    btnGiveup.innerText = `Desistir (${min}:${sec < 10 ? '0' : ''}${sec})`;
+                } else {
+                    btnGiveup.innerText = "Desistir";
+                    btnGiveup.disabled = false;
+                }
+            }, 1000);
+        }
+
+        function giveUp() {
+            if (isGameOver) return;
+            isGameOver = true;
+            clearInterval(timerInterval);
+            document.getElementById('inputGuess').disabled = true;
+            document.getElementById('feedback').innerText = "Respostas reveladas!";
+            document.getElementById('feedback').style.color = "var(--missed)";
+
+            currentGameData.answers.forEach((ans, index) => {
+                if (!foundAnswers.includes(index)) {
+                    const el = document.getElementById("ans-" + index);
+                    el.classList.add('missed');
+                    el.querySelector('.item-name').innerText = ans.name;
+                    if(ans.val) {
+                        el.querySelector('.val-badge').innerText = ans.val;
+                    }
+                }
+            });
+        }
+
+        function renderList() {
+            const list = document.getElementById('answer-list');
+            list.innerHTML = "";
+            currentGameData.answers.forEach((ans, i) => {
+                list.innerHTML += `
+                    <li id="ans-${i}" class="answer-item">
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <span style="opacity: 0.6; width: 25px; text-align: right;">${i + 1}.</span>
+                            <span class="item-name" style="font-weight: 600;">???</span>
+                        </div>
+                        <span class="val-badge"></span>
+                    </li>
+                `;
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('count').innerText = foundAnswers.length;
+        }
+
+        document.getElementById('inputGuess').addEventListener('input', function(e) {
+            if (isGameOver) return;
+            const userGuess = normalizeText(e.target.value);
+            if (!userGuess) return;
+
+            currentGameData.answers.forEach((ans, index) => {
+                if (foundAnswers.includes(index)) return;
+
+                const matchName = normalizeText(ans.name) === userGuess;
+                const matchAlias = ans.aliases && ans.aliases.some(a => normalizeText(a) === userGuess);
+
+                if (matchName || matchAlias) {
+                    foundAnswers.push(index);
+                    const el = document.getElementById("ans-" + index);
+                    el.classList.add('correct');
+                    el.querySelector('.item-name').innerText = ans.name;
+                    if(ans.val) el.querySelector('.val-badge').innerText = ans.val;
+
+                    e.target.value = "";
+                    updateStats();
+
+                    if (foundAnswers.length === currentGameData.answers.length) {
+                        isGameOver = true;
+                        clearInterval(timerInterval);
+                        document.getElementById('feedback').innerText = "🎉 PARABÉNS! Completaste tudo!";
+                        document.getElementById('feedback').style.color = "var(--success)";
+                        document.getElementById('inputGuess').disabled = true;
+                    }
+                }
+            });
+        });
+
+        // ARRANCAR SITE
+        window.onload = initOfflineMenu;
+
+    </script>
+</body>
+</html>
