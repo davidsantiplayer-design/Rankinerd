@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rankinerd - O Desafio dos Top 10</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --accent: #38bdf8;
+            --text: #f8fafc;
+            --success: #22c55e;
+            --missed: #ef4444;
+            --disabled: #475569;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #main-menu { padding: 40px 20px; text-align: center; width: 100%; max-width: 1000px; box-sizing: border-box; }
+        h1 { font-size: 3rem; font-weight: 800; color: var(--accent); margin-bottom: 5px; text-shadow: 0 0 15px rgba(56, 189, 248, 0.3); }
+        .tagline { margin-bottom: 30px; opacity: 0.8; font-size: 1.1rem; }
+
+        .category-section { margin-bottom: 35px; text-align: left; }
+        .category-title { font-size: 1.4rem; font-weight: 600; border-bottom: 2px solid var(--accent); padding-bottom: 5px; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+        
+        .grid-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+        
+        .btn-topic {
+            background: var(--card-bg);
+            border: 1px solid #334155;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+            text-align: left;
+            font-weight: 500;
+        }
+        .btn-topic:hover { background: var(--accent); color: var(--bg); transform: translateY(-2px); font-weight: 600; }
+
+        #game-area { display: none; width: 100%; max-width: 650px; padding: 20px; text-align: center; box-sizing: border-box; }
+        .nav-game { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-back { background: none; border: 1px solid var(--accent); color: var(--accent); padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .btn-back:hover { background: var(--accent); color: var(--bg); }
+
+        .btn-giveup { background: #ef444422; border: 1px solid var(--missed); color: var(--missed); padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+        .btn-giveup:disabled { border-color: var(--disabled); color: var(--disabled); background: transparent; cursor: not-allowed; opacity: 0.6; }
+        .btn-giveup:not(:disabled):hover { background: var(--missed); color: white; }
+
+        input { width: 100%; padding: 14px; border-radius: 8px; border: 2px solid #334155; background: var(--card-bg); color: white; outline: none; font-size: 1rem; margin-bottom: 10px; box-sizing: border-box; transition: border-color 0.2s; }
+        input:focus { border-color: var(--accent); }
+
+        .stats { margin: 15px 0; font-weight: bold; font-size: 1.3rem; }
+        ul { list-style: none; padding: 0; margin: 20px 0; }
+        li { background: var(--card-bg); margin: 8px 0; padding: 12px 16px; border-radius: 8px; border: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; min-height: 24px; font-size: 0.95rem; }
+        
+        .item-left { display: flex; gap: 12px; align-items: center; }
+        .item-num { font-weight: bold; opacity: 0.6; width: 20px; text-align: right; }
+        .item-name { font-weight: 600; }
+        
+        .val-badge { background: rgba(255, 255, 255, 0.1); padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; }
+        .correct { background: #15803d; border-color: var(--success); color: white; animation: pop 0.3s ease; }
+        .correct .val-badge { background: rgba(255, 255, 255, 0.25); }
+        .missed { background: #7f1d1d; border-color: var(--missed); color: #fca5a5; }
+        .missed .val-badge { background: rgba(255, 255, 255, 0.15); color: white; }
+
+        @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+        #feedback { font-weight: 600; height: 24px; margin: 5px 0; }
+    </style>
+</head>
+<body>
+
+    <div id="main-menu">
+        <h1>Rankinerd</h1>
+        <p class="tagline">Adivinha o Top 10 e descobre as estatísticas!</p>
+
+        <div class="category-section">
+            <div class="category-title">🌍 Geografia, Futebol & Gaming</div>
+            <div class="grid-buttons" id="geral-grid"></div>
+        </div>
+
+        <div class="category-section">
+            <div class="category-title">🏴 One Piece</div>
+            <div class="grid-buttons" id="op-grid"></div>
+        </div>
+
+        <div class="category-section">
+            <div class="category-title">⚔️ Attack on Titan & Demon Slayer</div>
+            <div class="grid-buttons" id="aot-ds-grid"></div>
+        </div>
+
+        <div class="category-section">
+            <div class="category-title">⭐ JoJo's & ⚽ Blue Lock</div>
+            <div class="grid-buttons" id="jojo-bl-grid"></div>
+        </div>
+        
+        <div class="category-section">
+            <div class="category-title">🎎 Outros Animes (Naruto, JJK, DBZ)</div>
+            <div class="grid-buttons" id="outros-anime-grid"></div>
+        </div>
+    </div>
+
+    <div id="game-area">
+        <div class="nav-game">
+            <button class="btn-back" onclick="showMenu()">← Menu</button>
+            <button class="btn-giveup" id="btn-giveup" onclick="giveUp()" disabled>Desistir (1:30)</button>
+        </div>
+        
+        <h2 id="current-title" style="margin-top: 10px; color: var(--accent);">Título do Jogo</h2>
+        <div class="stats"><span id="count">0</span> / 10</div>
+
+        <input type="text" id="inputGuess" placeholder="Escreve a tua resposta aqui..." autocomplete="off">
+        <p id="feedback"></p>
+
+        <ul id="answer-list"></ul>
+    </div>
+
+    <script>
+        // BASE DE DADOS 
+        const database = {
+            // ================= ANTIGOS =================
+            "paises-pop": { title: "Países mais Populosos", answers: [
+                { name: "ÍNDIA", val: "1.43 Milhões", aliases: ["INDIA"] },
+                { name: "CHINA", val: "1.41 Milhões" },
+                { name: "ESTADOS UNIDOS", val: "340 Mi", aliases: ["EUA", "USA"] },
+                { name: "INDONÉSIA", val: "277 Mi", aliases: ["INDONESIA"] },
+                { name: "PAQUISTÃO", val: "240 Mi", aliases: ["PAQUISTAO"] },
+                { name: "NIGÉRIA", val: "224 Mi", aliases: ["NIGERIA"] },
+                { name: "BRASIL", val: "203 Mi" },
+                { name: "BANGLADESH", val: "173 Mi" },
+                { name: "RÚSSIA", val: "144 Mi", aliases: ["RUSSIA"] },
+                { name: "MÉXICO", val: "128 Mi", aliases: ["MEXICO"] }
+            ]},
+            "paises-area": { title: "Países com Maior Área", answers: [
+                { name: "RÚSSIA", val: "17.1 Mi km²", aliases: ["RUSSIA"] },
+                { name: "CANADÁ", val: "9.98 Mi km²", aliases: ["CANADA"] },
+                { name: "CHINA", val: "9.59 Mi km²" },
+                { name: "ESTADOS UNIDOS", val: "9.52 Mi km²", aliases: ["EUA", "USA"] },
+                { name: "BRASIL", val: "8.51 Mi km²" },
+                { name: "AUSTRÁLIA", val: "7.69 Mi km²", aliases: ["AUSTRALIA"] },
+                { name: "ÍNDIA", val: "3.28 Mi km²", aliases: ["INDIA"] },
+                { name: "ARGENTINA", val: "2.78 Mi km²" },
+                { name: "CAZAQUISTÃO", val: "2.72 Mi km²", aliases: ["CAZAQUISTAO"] },
+                { name: "ARGÉLIA", val: "2.38 Mi km²", aliases: ["ARGELIA"] }
+            ]},
+            "golos-oficiais": { title: "Jogadores com mais Golos Oficiais", answers: [
+                { name: "CRISTIANO RONALDO", val: "900+ Golos", aliases: ["CR7", "RONALDO"] },
+                { name: "LIONEL MESSI", val: "838 Golos", aliases: ["MESSI"] },
+                { name: "PELÉ", val: "762 Golos", aliases: ["PELE"] },
+                { name: "ROMÁRIO", val: "755 Golos", aliases: ["ROMARIO"] },
+                { name: "FERENC PUSKÁS", val: "729 Golos", aliases: ["PUSKAS"] },
+                { name: "JOSEF BICAN", val: "722 Golos", aliases: ["BICAN"] },
+                { name: "ROBERT LEWANDOWSKI", val: "650+ Golos", aliases: ["LEWANDOWSKI"] },
+                { name: "GERD MÜLLER", val: "634 Golos", aliases: ["MULLER", "GERD MULLER"] },
+                { name: "ZLATAN IBRAHIMOVIC", val: "573 Golos", aliases: ["IBRAHIMOVIC", "IBRA"] },
+                { name: "EUSÉBIO", val: "555 Golos", aliases: ["EUSEBIO"] }
+            ]},
+            "champions": { title: "Clubes com mais Champions League", answers: [
+                { name: "REAL MADRID", val: "15 Títulos" },
+                { name: "AC MILAN", val: "7 Títulos", aliases: ["MILAN"] },
+                { name: "BAYERN MUNIQUE", val: "6 Títulos", aliases: ["BAYERN", "BAYERN MUNICH"] },
+                { name: "LIVERPOOL", val: "6 Títulos" },
+                { name: "BARCELONA", val: "5 Títulos", aliases: ["BARCA"] },
+                { name: "AJAX", val: "4 Títulos" },
+                { name: "INTER DE MILÃO", val: "3 Títulos", aliases: ["INTER", "INTER MILAN"] },
+                { name: "MANCHESTER UNITED", val: "3 Títulos", aliases: ["MAN UNITED"] },
+                { name: "BENFICA", val: "2 Títulos" },
+                { name: "CHELSEA", val: "2 Títulos" }
+            ]},
+            "jogos-vendas": { title: "Jogos mais Vendidos de Sempre", answers: [
+                { name: "MINECRAFT", val: "300+ Milhões" },
+                { name: "GTA V", val: "200+ Milhões", aliases: ["GRAND THEFT AUTO V", "GTA 5"] },
+                { name: "TETRIS", val: "100+ Milhões" },
+                { name: "WII SPORTS", val: "82.9 Milhões" },
+                { name: "PUBG", val: "75+ Milhões", aliases: ["PLAYERUNKNOWN'S BATTLEGROUNDS"] },
+                { name: "MARIO KART 8", val: "70+ Milhões" },
+                { name: "RED DEAD REDEMPTION 2", val: "65+ Milhões", aliases: ["RDR2"] },
+                { name: "SKYRIM", val: "60+ Milhões", aliases: ["THE ELDER SCROLLS V"] },
+                { name: "SUPER MARIO BROS", val: "58 Milhões" },
+                { name: "THE WITCHER 3", val: "50+ Milhões", aliases: ["WITCHER 3"] }
+            ]},
+
+            // ================= NOVOS (ONE PIECE) =================
+            "op-recompensas": { title: "Maiores Recompensas (Bounties Históricas)", answers: [
+                { name: "GOL D. ROGER", val: "5.56 Bilhões", aliases: ["ROGER"] },
+                { name: "BARBA BRANCA", val: "5.04 Bilhões", aliases: ["EDWARD NEWGATE", "WHITEBEARD"] },
+                { name: "KAIDO", val: "4.61 Bilhões" },
+                { name: "BIG MOM", val: "4.38 Bilhões", aliases: ["CHARLOTTE LINLIN"] },
+                { name: "SHANKS", val: "4.04 Bilhões", aliases: ["RED HAIRED SHANKS"] },
+                { name: "MARSHALL D. TEACH", val: "3.99 Bilhões", aliases: ["BLACKBEARD", "BARBA NEGRA", "TEACH"] },
+                { name: "MIHAWK", val: "3.59 Bilhões", aliases: ["DRACULE MIHAWK"] },
+                { name: "BUGGY", val: "3.18 Bilhões", aliases: ["BUGGY THE CLOWN"] },
+                { name: "MONKEY D. LUFFY", val: "3.00 Bilhões", aliases: ["LUFFY"] },
+                { name: "TRAFALGAR LAW", val: "3.00 Bilhões", aliases: ["LAW"] }
+            ]},
+            "op-frutas": { title: "Frutas do Diabo mais Poderosas (Canon)", answers: [
+                { name: "GURA GURA NO MI", val: "Tremor", aliases: ["GURA GURA"] },
+                { name: "YAMI YAMI NO MI", val: "Escuridão", aliases: ["YAMI YAMI"] },
+                { name: "HITO HITO NO MI: NIKA", val: "Deus do Sol", aliases: ["GOMU GOMU", "GOMU GOMU NO MI", "NIKA"] },
+                { name: "MAGU MAGU NO MI", val: "Magma", aliases: ["MAGU MAGU"] },
+                { name: "PIKA PIKA NO MI", val: "Luz", aliases: ["PIKA PIKA"] },
+                { name: "OPE OPE NO MI", val: "Operação", aliases: ["OPE OPE"] },
+                { name: "GORO GORO NO MI", val: "Eletricidade", aliases: ["GORO GORO"] },
+                { name: "UO UO NO MI: SEIRYU", val: "Dragão Azul", aliases: ["UO UO", "UO UO NO MI"] },
+                { name: "TORI TORI NO MI: PHOENIX", val: "Fénix", aliases: ["TORI TORI", "TORI TORI NO MI"] },
+                { name: "MERA MERA NO MI", val: "Fogo", aliases: ["MERA MERA"] }
+            ]},
+
+            // ================= NOVOS (ATTACK ON TITAN) =================
+            "titans-aot": { title: "Os 9 Titãs Originais (Shifters)", answers: [
+                { name: "TITÃ FUNDADOR", val: "Coordenada", aliases: ["FUNDADOR"] },
+                { name: "TITÃ COLOSSAL", val: "60 Metros", aliases: ["COLOSSAL"] },
+                { name: "TITÃ BLINDADO", val: "Armadura", aliases: ["BLINDADO"] },
+                { name: "TITÃ DE ATAQUE", val: "Ataque", aliases: ["TITÂ DE ATAQUE"] },
+                { name: "TITÃ FÊMEA", val: "Versatilidade", aliases: ["TITÂ FEMEA", "FEMEA"] },
+                { name: "TITÃ BESTIAL", val: "Projéteis", aliases: ["BESTIAL"] },
+                { name: "TITÃ MANDÍBULA", val: "Agilidade", aliases: ["MANDIBULA"] },
+                { name: "TITÃ MARTELO DE GUERRA", val: "Endurecimento", aliases: ["MARTELO DE GUERRA", "MARTELO"] },
+                { name: "TITÃ DE CARGA", val: "Resistência", aliases: ["CARGA"] },
+                { name: "TITÃ PURO", val: "Extra (Não Shifter)", aliases: ["PURO"] } 
+            ]},
+            "aot-fortes": { title: "Personagens mais Fortes (Geral)", answers: [
+                { name: "EREN YEAGER", val: "Fundador Supremo", aliases: ["EREN"] },
+                { name: "LEVI ACKERMAN", val: "O Mais Forte", aliases: ["LEVI"] },
+                { name: "MIKASA ACKERMAN", val: "Instinto Ackerman", aliases: ["MIKASA"] },
+                { name: "ZEKE YEAGER", val: "Bestial", aliases: ["ZEKE"] },
+                { name: "ANNIE LEONHART", val: "Titã Fêmea", aliases: ["ANNIE"] },
+                { name: "REINER BRAUN", val: "Blindado", aliases: ["REINER"] },
+                { name: "ARMIN ARLERT", val: "Colossal", aliases: ["ARMIN"] },
+                { name: "BERTHOLDT HOOVER", val: "Colossal Antigo", aliases: ["BERTHOLDT"] },
+                { name: "LARA TYBUR", val: "Martelo de Guerra", aliases: ["LARA"] },
+                { name: "KENNY ACKERMAN", val: "Estripador", aliases: ["KENNY"] }
+            ]},
+
+            // ================= NOVOS (JOJO & BLUE LOCK) =================
+            "jojo-stands": { title: "Stands mais Fortes", answers: [
+                { name: "GOLD EXPERIENCE REQUIEM", val: "Giorno", aliases: ["GER", "GOLD EXPERIENCE"] },
+                { name: "MADE IN HEAVEN", val: "Pucci", aliases: ["MIH"] },
+                { name: "STAR PLATINUM", val: "Jotaro", aliases: ["STAR PLATINUM THE WORLD"] },
+                { name: "THE WORLD", val: "DIO", aliases: ["ZA WARUDO"] },
+                { name: "TUSK ACT 4", val: "Johnny", aliases: ["TUSK", "TUSK ACT4"] },
+                { name: "D4C LOVE TRAIN", val: "Valentine", aliases: ["D4C", "DIRTY DEEDS DONE DIRT CHEAP"] },
+                { name: "KING CRIMSON", val: "Diavolo", aliases: ["KING CRIMSON"] },
+                { name: "WONDER OF U", val: "Tooru", aliases: ["WOU"] },
+                { name: "SOFT & WET: GO BEYOND", val: "Josuke", aliases: ["SOFT AND WET", "SOFT & WET"] },
+                { name: "KILLER QUEEN", val: "Kira", aliases: ["BITES THE DUST"] }
+            ]},
+            "bl-avancados": { title: "Melhores Avançados / Jogadores (Blue Lock)", answers: [
+                { name: "MICHAEL KAISER", val: "New Gen 11", aliases: ["KAISER"] },
+                { name: "YOICHI ISAGI", val: "Metavision", aliases: ["ISAGI"] },
+                { name: "RIN ITOSHI", val: "Fluxo Destrutivo", aliases: ["RIN"] },
+                { name: "SAE ITOSHI", val: "New Gen 11", aliases: ["SAE"] },
+                { name: "SHOEI BAROU", val: "Rei", aliases: ["BAROU"] },
+                { name: "RYUSEI SHIDOU", val: "Reflexos Extremos", aliases: ["SHIDOU"] },
+                { name: "SEISHIRO NAGI", val: "Génio", aliases: ["NAGI"] },
+                { name: "MEGURU BACHIRA", val: "Drible Monstruoso", aliases: ["BACHIRA"] },
+                { name: "REO MIKAGE", val: "Camaleão", aliases: ["REO"] },
+                { name: "HYOMA CHIGIRI", val: "Velocidade", aliases: ["CHIGIRI"] }
+            ]},
+
+            // ================= NOVOS (DEMON SLAYER) =================
+            "hashiras-fortes": { title: "Hashiras mais Fortes (Demon Slayer)", answers: [
+                { name: "GYOMEI HIMEJIMA", val: "Pilar da Rocha", aliases: ["GYOMEI"] },
+                { name: "SANEMI SHINAZUGAWA", val: "Pilar do Vento", aliases: ["SANEMI"] },
+                { name: "IGURO OBANAI", val: "Pilar da Serpente", aliases: ["IGURO", "OBANAI"] },
+                { name: "GIYU TOMIOKA", val: "Pilar Água", aliases: ["GIYU", "TOMIOKA"] },
+                { name: "MUICHIRO TOKITO", val: "Pilar Névoa", aliases: ["MUICHIRO"] },
+                { name: "KYOJURO RENGOKU", val: "Pilar Chamas", aliases: ["RENGOKU"] },
+                { name: "MITSURI KANROJI", val: "Pilar Amor", aliases: ["MITSURI"] },
+                { name: "TENGEN UZUI", val: "Pilar Som", aliases: ["TENGEN"] },
+                { name: "SHINOBU KOCHO", val: "Pilar Inseto", aliases: ["SHINOBU"] },
+                { name: "KANAEO KOCHO", val: "Pilar Flor (Antiga)", aliases: ["KANAEO"] }
+            ]},
+            "ds-luas": { title: "Luas Superiores mais Fortes", answers: [
+                { name: "KOKUSHIBO", val: "Lua Superior 1", aliases: ["MICHIKATSU"] },
+                { name: "DOMA", val: "Lua Superior 2", aliases: ["DOUMA"] },
+                { name: "AKAZA", val: "Lua Superior 3", aliases: ["HAKUJI"] },
+                { name: "HANTENGU", val: "Lua Superior 4", aliases: ["ZOHAKUTEN"] },
+                { name: "NAKIME", val: "Nova Lua Superior 4", aliases: ["BIWA"] },
+                { name: "GYOKKO", val: "Lua Superior 5" },
+                { name: "GYUTARO", val: "Lua Superior 6", aliases: ["GYUUTAROU"] },
+                { name: "DAKI", val: "Lua Superior 6 (Irmã)", aliases: ["UME"] },
+                { name: "KAIGAKU", val: "Nova Lua Superior 6" },
+                { name: "RUI", val: "Lua Inferior 1 (Bónus)", aliases: ["RUI"] }
+            ]},
+
+            // ================= ANTIGOS (OUTROS ANIMES) =================
+            "hokages-fortes": { title: "Hokages mais Fortes (Naruto)", answers: [
+                { name: "NARUTO UZUMAKI", val: "7º Hokage", aliases: ["NARUTO"] },
+                { name: "HASHIRAMA SENJU", val: "1º Hokage", aliases: ["HASHIRAMA"] },
+                { name: "MINATO NAMIKAZE", val: "4º Hokage", aliases: ["MINATO"] },
+                { name: "TOBIRAMA SENJU", val: "2º Hokage", aliases: ["TOBIRAMA"] },
+                { name: "HIRUZEN SARUTOBI", val: "3º Hokage", aliases: ["HIRUZEN"] },
+                { name: "TSUNADE SENJU", val: "5ª Hokage", aliases: ["TSUNADE"] },
+                { name: "KAKASHI HATAKE", val: "6º Hokage", aliases: ["KAKASHI"] },
+                { name: "DANZO SHIMURA", val: "Candidato (Bónus)", aliases: ["DANZO"] },
+                { name: "SHIKAMARU NARA", val: "8º Hokage", aliases: ["SHIKAMARU"] },
+                { name: "KONOHAMARU", val: "Futuro? (Bónus)", aliases: ["KONOHAMARU"] }
+            ]}
+        };
+
+        // LISTA DE TODOS OS TÓPICOS PARA GERAR BOTÕES
+        const topicList = [
+            // Geral
+            { grid: "geral-grid", id: "paises-pop", label: "👥 Países Populosos" },
+            { grid: "geral-grid", id: "paises-area", label: "🗺️ Maior Área" },
+            { grid: "geral-grid", id: "golos-oficiais", label: "⚽ Mais Golos (Futebol)" },
+            { grid: "geral-grid", id: "champions", label: "🏆 Champions League" },
+            { grid: "geral-grid", id: "jogos-vendas", label: "🎮 Jogos mais Vendidos" },
+
+            // One Piece
+            { grid: "op-grid", id: "op-recompensas", label: "💰 Maiores Bounties" },
+            { grid: "op-grid", id: "op-frutas", label: "🍎 Frutas mais Fortes" },
+
+            // AOT & Demon Slayer
+            { grid: "aot-ds-grid", id: "titans-aot", label: "🧱 9 Titãs Originais" },
+            { grid: "aot-ds-grid", id: "aot-fortes", label: "🪖 Personagens Fortes (AoT)" },
+            { grid: "aot-ds-grid", id: "hashiras-fortes", label: "⚔️ Hashiras (DS)" },
+            { grid: "aot-ds-grid", id: "ds-luas", label: "🌙 Luas Superiores (DS)" },
+
+            // JoJo & Blue Lock
+            { grid: "jojo-bl-grid", id: "jojo-stands", label: "👻 Stands mais Fortes" },
+            { grid: "jojo-bl-grid", id: "bl-avancados", label: "🧩 Melhores Jogadores (BL)" },
+
+            // Outros
+            { grid: "outros-anime-grid", id: "hokages-fortes", label: "🍃 Hokages (Naruto)" }
+        ];
+
+        let currentTopic = "";
+        let foundAnswers = [];
+        let timerInterval = null;
+        let secondsPassed = 0;
+        let isGameOver = false;
+
+        function normalizeText(str) {
+            return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+        }
+
+        function initMenu() {
+            topicList.forEach(item => {
+                const grid = document.getElementById(item.grid);
+                if (grid && database[item.id]) {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-topic';
+                    btn.innerText = item.label;
+                    btn.onclick = () => startGame(item.id);
+                    grid.appendChild(btn);
+                }
+            });
+        }
+
+        function startGame(id) {
+            currentTopic = id;
+            foundAnswers = [];
+            isGameOver = false;
+            secondsPassed = 0;
+            
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('game-area').style.display = 'block';
+            document.getElementById('current-title').innerText = database[id].title;
+            document.getElementById('inputGuess').value = "";
+            document.getElementById('inputGuess').disabled = false;
+            document.getElementById('feedback').innerText = "";
+            
+            renderList();
+            updateStats();
+            startTimer();
+        }
+
+        function showMenu() {
+            clearInterval(timerInterval);
+            document.getElementById('main-menu').style.display = 'block';
+            document.getElementById('game-area').style.display = 'none';
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            const btnGiveup = document.getElementById('btn-giveup');
+            btnGiveup.disabled = true;
+
+            timerInterval = setInterval(() => {
+                secondsPassed++;
+                let remaining = 90 - secondsPassed;
+
+                if (remaining > 0) {
+                    let min = Math.floor(remaining / 60);
+                    let sec = remaining % 60;
+                    btnGiveup.innerText = `Desistir (${min}:${sec < 10 ? '0' : ''}${sec})`;
+                } else {
+                    btnGiveup.innerText = "Desistir";
+                    btnGiveup.disabled = false;
+                }
+            }, 1000);
+        }
+
+        function giveUp() {
+            if (isGameOver) return;
+            isGameOver = true;
+            clearInterval(timerInterval);
+            document.getElementById('inputGuess').disabled = true;
+            document.getElementById('feedback').innerText = "Revelaste as respostas restantes!";
+            document.getElementById('feedback').style.color = "var(--missed)";
+
+            const answers = database[currentTopic].answers;
+            answers.forEach((ans, index) => {
+                if (!foundAnswers.includes(index)) {
+                    const el = document.getElementById("ans-" + index);
+                    el.classList.add('missed');
+                    el.querySelector('.item-name').innerText = ans.name;
+                    el.querySelector('.val-badge').innerText = ans.val;
+                    el.querySelector('.val-badge').style.display = "inline-block";
+                }
+            });
+        }
+
+        function renderList() {
+            const list = document.getElementById('answer-list');
+            list.innerHTML = "";
+            const total = database[currentTopic].answers.length;
+
+            for (let i = 0; i < total; i++) {
+                const li = document.createElement('li');
+                li.id = "ans-" + i;
+                li.innerHTML = `
+                    <div class="item-left">
+                        <span class="item-num">${i + 1}.</span>
+                        <span class="item-name">???</span>
+                    </div>
+                    <span class="val-badge" style="display: none;"></span>
+                `;
+                list.appendChild(li);
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('count').innerText = foundAnswers.length;
+        }
+
+        document.getElementById('inputGuess').addEventListener('input', function(e) {
+            if (isGameOver) return;
+
+            const userGuess = normalizeText(e.target.value);
+            if (!userGuess) return;
+
+            const answers = database[currentTopic].answers;
+
+            answers.forEach((ans, index) => {
+                if (foundAnswers.includes(index)) return;
+
+                const matchName = normalizeText(ans.name) === userGuess;
+                const matchAlias = ans.aliases && ans.aliases.some(a => normalizeText(a) === userGuess);
+
+                if (matchName || matchAlias) {
+                    foundAnswers.push(index);
+                    const el = document.getElementById("ans-" + index);
+                    el.classList.add('correct');
+                    el.querySelector('.item-name').innerText = ans.name;
+                    
+                    const badge = el.querySelector('.val-badge');
+                    badge.innerText = ans.val;
+                    badge.style.display = "inline-block";
+
+                    e.target.value = "";
+                    updateStats();
+
+                    if (foundAnswers.length === answers.length) {
+                        isGameOver = true;
+                        clearInterval(timerInterval);
+                        document.getElementById('feedback').innerText = "🎉 PARABÉNS! Completaste o Top!";
+                        document.getElementById('feedback').style.color = "var(--success)";
+                        document.getElementById('inputGuess').disabled = true;
+                    }
+                }
+            });
+        });
+
+        initMenu();
+    </script>
+</body>
+</html>
